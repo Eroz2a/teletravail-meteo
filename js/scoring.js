@@ -31,7 +31,7 @@ export function scoreDay(m) {
     reasons.push('froid');
   }
 
-  const severity = weighted + Math.max(0, cold.tieBreakBelowC - m.morningTmin) * 0.1;
+  const severity = weighted + Math.max(0, cold.tieBreakBelowC - m.morningTmin) * cold.tieBreakWeight;
   return { level, severity, reasons };
 }
 

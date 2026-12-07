@@ -1,5 +1,5 @@
 // Incrémenter à chaque déploiement pour renouveler le cache de l'app shell.
-const CACHE_VERSION = 'v1';
+const CACHE_VERSION = 'v2';
 const CACHE_NAME = `teletravail-meteo-${CACHE_VERSION}`;
 
 const APP_SHELL = [
@@ -21,7 +21,7 @@ const APP_SHELL = [
 
 self.addEventListener('install', (event) => {
   event.waitUntil(
-    caches.open(CACHE_NAME).then((cache) => cache.addAll(APP_SHELL)).then(() => self.skipWaiting()),
+    caches.open(CACHE_NAME).then((cache) => cache.addAll(APP_SHELL.map((u) => new Request(u, { cache: 'reload' })))).then(() => self.skipWaiting()),
   );
 });
 
@@ -41,6 +41,7 @@ self.addEventListener('fetch', (event) => {
   if (url.hostname === 'api.open-meteo.com') return;
   if (url.origin !== self.location.origin) return;
   event.respondWith(
-    caches.match(req, { ignoreSearch: true }).then((hit) => hit || fetch(req)),
+    caches.match(req, { ignoreSearch: true }).then((hit) => hit || fetch(req)).catch(() =>
+      (req.mode === 'navigate' ? caches.match('index.html') : Response.error())),
   );
 });

@@ -9,7 +9,7 @@ export const CONFIG = {
   },
   rain: { eveningWeight: 0.6, redMm: 3, orangeMm: 1 },
   wind: { minRainMm: 0.5, gustKmh: 50 },
-  cold: { redBelowC: 1, orangeBelowC: 3, tieBreakBelowC: 6 },
+  cold: { redBelowC: 1, orangeBelowC: 3, tieBreakBelowC: 6, tieBreakWeight: 0.1 },
   models: ['meteofrance_seamless', 'ecmwf_ifs025', 'gfs_seamless', 'icon_seamless'],
   points: [
     { name: 'Pessac', lat: 44.806, lon: -0.631 },

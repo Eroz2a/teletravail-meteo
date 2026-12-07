@@ -53,6 +53,33 @@ test('renderHTML : hors ligne quand stale', () => {
   assert.match(renderHTML({ ...base, stale: true }), /hors ligne/);
 });
 
+test('renderHTML : prévisions d\'un autre jour → jour affiché', () => {
+  const html = renderHTML({ ...base, fetchedAt: '2026-12-04T05:12:00Z' });
+  assert.match(html, /Prévisions de Ven 4 à 6h12/);
+});
+
+test('renderHTML : prévisions du jour → heure seule', () => {
+  const html = renderHTML(base);
+  assert.match(html, /Prévisions de 6h12/);
+  assert.doesNotMatch(html, / à 6h12/);
+});
+
+test('renderHTML : note « mise à jour… » seulement quand updating, sans « hors ligne »', () => {
+  const html = renderHTML({ ...base, updating: true });
+  assert.match(html, /mise à jour…/);
+  assert.doesNotMatch(html, /hors ligne/);
+  assert.doesNotMatch(renderHTML(base), /mise à jour/);
+});
+
+test('renderHTML : message d\'alerte optionnel', () => {
+  assert.match(renderHTML({ ...base, notice: 'Impossible d\'enregistrer' }), /Impossible d(&#39;|')enregistrer/);
+  assert.doesNotMatch(renderHTML(base), /class="notice"/);
+});
+
+test('renderHTML : fetchedAt illisible ne lève pas', () => {
+  assert.doesNotThrow(() => renderHTML({ ...base, fetchedAt: 'zzz' }));
+});
+
 test('renderHTML : sans recommandation, affiche le message seul', () => {
   const html = renderHTML({ ...base, reco: { toPose: [], message: 'Rien à poser aujourd\'hui' } });
   assert.match(html, /Rien à poser aujourd&#39;hui|Rien à poser aujourd'hui/);
