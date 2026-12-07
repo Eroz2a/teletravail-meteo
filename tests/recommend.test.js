@@ -82,3 +82,20 @@ test('recommend ne mute pas posed', () => {
   recommend(today, view(today, { '2026-12-14': [2, 5], '2026-12-15': [2, 4] }), posed);
   assert.equal(posed.size, 0);
 });
+
+test('budget 1, jour plus grave mais dernier jour de décision pas > aujourd\'hui → on pose quand même', () => {
+  const today = '2026-12-11';
+  const posed = new Set(['2026-12-16']);
+  const days = [
+    day('2026-12-14', 2, 4, { urgent: true }),
+    day('2026-12-15', 2, 6, { urgent: false }) // lastDecisionDay = aujourd'hui, pas > today
+  ];
+  assert.deepEqual(recommend(today, days, posed).toPose, ['2026-12-14']);
+});
+
+test('budget 1, un jour orange plus sévère ne bloque pas un candidat rouge', () => {
+  const today = '2026-12-11';
+  const posed = new Set(['2026-12-16']);
+  const days = view(today, { '2026-12-14': [2, 3], '2026-12-17': [1, 9] }, posed);
+  assert.deepEqual(recommend(today, days, posed).toPose, ['2026-12-14']);
+});
