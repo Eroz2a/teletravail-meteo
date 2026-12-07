@@ -1,0 +1,15 @@
+{
+  "name": "Télétravail Météo",
+  "short_name": "TT Météo",
+  "description": "Quels jours poser en télétravail selon la météo du trajet moto.",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "lang": "fr",
+  "background_color": "#f6f7f9",
+  "theme_color": "#1f6feb",
+  "icons": [
+    { "src": "icons/icon-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "icons/icon-512.png", "sizes": "512x512", "type": "image/png" }
+  ]
+}
