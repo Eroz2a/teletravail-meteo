@@ -28,36 +28,78 @@ function scoresFrom(data) {
   return out;
 }
 
+const STALE_AFTER_MS = 30 * 60 * 1000;
+let notice = '';
+let loading = false;
+let renderedDay = null;
+
 function render() {
   const today = parisToday();
+  renderedDay = today;
   const posed = safe(() => loadPosed()) ?? new Set();
   const days = buildDays(today, scoresFrom(state.data), posed);
   const reco = recommend(today, days, posed);
-  const week = weekKey(isWorkday(today) ? today : horizonDays(today)[0]);
+  // Le budget affiché suit la semaine des jours visibles (semaine suivante le jeu/ven).
+  const week = weekKey(days.length ? days[0].date : isWorkday(today) ? today : horizonDays(today)[0]);
   const budget = CONFIG.maxPerWeek - budgetLeft(week, posed);
-  root.innerHTML = renderHTML({ today, days, reco, budget, fetchedAt: state.fetchedAt, stale: state.stale });
+  root.innerHTML = renderHTML({
+    today, days, reco, budget, fetchedAt: state.fetchedAt,
+    stale: state.stale, updating: state.updating, notice
+  });
   bindPosedButtons(root, (date) => {
-    safe(() => togglePosed(date));
+    try {
+      togglePosed(date);
+      notice = '';
+    } catch {
+      notice = "Impossible d'enregistrer, stockage indisponible";
+    }
     render();
   });
 }
 
 async function main() {
-  safe(() => prunePosed(parisToday()));
-  const cache = safe(() => loadForecastCache());
-  if (cache?.data) {
-    state = { data: cache.data, fetchedAt: cache.fetchedAt, stale: true };
-    render();
-  }
+  if (loading) return;
+  loading = true;
   try {
-    const data = await fetchForecast();
-    const fetchedAt = new Date().toISOString();
-    safe(() => saveForecastCache(data, fetchedAt));
-    state = { data, fetchedAt, stale: false };
-    render();
-  } catch {
-    if (!state) root.innerHTML = renderError('Pas de connexion et aucune prévision en mémoire');
+    safe(() => prunePosed(parisToday()));
+    if (!state) {
+      const cache = safe(() => loadForecastCache());
+      if (cache?.data) {
+        state = { data: cache.data, fetchedAt: cache.fetchedAt, stale: false, updating: true };
+        try {
+          render();
+        } catch {
+          state = null; // cache inexploitable : on l'ignore et on récupère les prévisions
+        }
+      }
+    } else {
+      state.updating = true;
+      safe(() => render());
+    }
+    try {
+      const data = await fetchForecast();
+      const fetchedAt = new Date().toISOString();
+      safe(() => saveForecastCache(data, fetchedAt));
+      state = { data, fetchedAt, stale: false, updating: false };
+      render();
+    } catch {
+      if (state) {
+        state.stale = true;
+        state.updating = false;
+        safe(() => render());
+      } else {
+        root.innerHTML = renderError('Pas de connexion et aucune prévision en mémoire');
+      }
+    }
+  } finally {
+    loading = false;
   }
 }
+
+document.addEventListener('visibilitychange', () => {
+  if (document.visibilityState !== 'visible' || loading) return;
+  const age = state ? Date.now() - Date.parse(state.fetchedAt) : Infinity;
+  if (!state || parisToday() !== renderedDay || !(age < STALE_AFTER_MS)) main();
+});
 
 main();

@@ -56,3 +56,25 @@ test('JSON corrompu : loadPosed renvoie un Set vide, loadForecastCache null', ()
   assert.equal(posed.size, 0);
   assert.equal(loadForecastCache(store), null);
 });
+
+test('loadPosed ne garde que les chaînes YYYY-MM-DD', () => {
+  const store = fakeStore();
+  store.setItem('tm.posed', JSON.stringify(['2026-12-09', 'n\'importe quoi', '2026-1-9', 42, null, '2026-12-10x']));
+  assert.deepEqual([...loadPosed(store)], ['2026-12-09']);
+});
+
+test('loadForecastCache renvoie null si data n\'est pas un objet simple', () => {
+  for (const data of [null, 'x', 3, [1, 2], undefined]) {
+    const store = fakeStore();
+    store.setItem('tm.forecast', JSON.stringify({ data, fetchedAt: '2026-12-07T07:00:00+01:00' }));
+    assert.equal(loadForecastCache(store), null, JSON.stringify(data));
+  }
+});
+
+test('loadForecastCache renvoie null si fetchedAt est illisible', () => {
+  for (const fetchedAt of ['pas une date', 123, null, undefined]) {
+    const store = fakeStore();
+    store.setItem('tm.forecast', JSON.stringify({ data: {}, fetchedAt }));
+    assert.equal(loadForecastCache(store), null, String(fetchedAt));
+  }
+});
